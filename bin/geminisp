@@ -1,0 +1,43 @@
+curl -sS "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=$GEMINI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -X POST \
+  -d "{
+    \"tools\": [{
+      \"functionDeclarations\": [{
+        \"name\": \"get_typo_replacements\",
+        \"description\": \"Get typo-replacement pairs for the text\",
+        \"parameters\": {
+          \"type\": \"OBJECT\",
+          \"properties\": {
+            \"pairs\": {
+              \"type\": \"ARRAY\",
+              \"items\": {
+                \"type\": \"OBJECT\",
+                \"properties\": {
+                  \"typo\": {
+                    \"type\": \"STRING\"
+                  },
+                  \"correction\": {
+                    \"type\": \"STRING\"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }]
+    }],
+    \"toolConfig\": {
+      \"functionCallingConfig\": {
+        \"mode\": \"ANY\"
+      }
+    },
+    \"contents\": [{
+      \"parts\": [{
+        \"text\": \"Please identify and correct any spelling mistakes in the following text:\n\n$(cat "$1")\"
+      }]
+    }]
+  }" |
+jq -r '.candidates[0].content.parts[0].functionCall.args.pairs[] |
+        "s/" + .typo + "/" + .correction + "/g"' |
+sed -i '' -f - "$1"
